@@ -1,86 +1,237 @@
 <!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CAD Desk · Local viewer</title>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CAD Desk | STEP inspection</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font:14px system-ui;color:#193733;background:#f5f7f5}
-header,nav,footer{display:flex;align-items:center;gap:14px;padding:12px 20px}
-header{background:#123932;color:white}header b{font-size:18px;letter-spacing:-.5px}
-small{color:#a7daca;font:12px monospace}button{cursor:pointer;font:inherit;border:1px solid #cfdbd6;background:white;color:#16594c;border-radius:7px;padding:8px 13px}
-button:hover,button[aria-current=true]{background:#d4eee4}header button{margin-left:auto;background:#adf2d6;border:none;font-weight:600}
-main{display:grid;grid-template-columns:235px 1fr;height:calc(100dvh - 60px)}
-aside{padding:20px 12px;background:white;border-right:1px solid #dae3dd;overflow:auto}
-h2{font:600 11px monospace;letter-spacing:1.5px;color:#537268;margin:8px 8px 18px}
-aside button{width:100%;text-align:left;overflow-wrap:anywhere;margin-bottom:5px;border-color:transparent}
-article{min-width:0;min-height:0;display:flex;flex-direction:column}
-nav,footer{font-size:13px;background:white;border-bottom:1px solid #dae3dd}
-nav strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-right:auto}
-section{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:auto}
-iframe,pre{position:absolute;inset:0;width:100%;height:100%;border:none;margin:0}
-pre{overflow:auto;padding:24px;background:#122c29;color:#dcf7ed;font:14px/1.65 monospace;tab-size:4}
-#intro{padding:32px;text-align:center;max-width:510px}
-h1{font-size:29px;letter-spacing:-1px}p,footer{line-height:1.6;color:#537268}
-footer{border-top:1px solid #dae3dd}body.drag section{outline:4px dashed #27a381;outline-offset:-9px}
-@media(max-width:740px){main{grid-template-columns:1fr;grid-template-rows:auto 1fr}aside{max-height:120px;padding:5px}h2,small{display:none}aside button{width:auto}nav{flex-wrap:wrap}}
+*{box-sizing:border-box}body{margin:0;color:#163a35;background:#eef3f1;font:14px system-ui}
+header,nav,footer,.row{display:flex;align-items:center;gap:7px}
+header{height:62px;background:#103a34;color:white;padding:0 18px;gap:18px}
+header b{font-size:19px;letter-spacing:-.6px}header a{color:#b5e6d9;text-decoration:none;margin-left:auto}
+button,select{font:inherit;border:1px solid #ccdbd7;border-radius:7px;padding:7px 11px;background:white;color:#19433b;cursor:pointer}
+button:hover{background:#dcf4ea}button:disabled{opacity:.45;cursor:default}
+#open{background:#a4edcf;font-weight:650;border:none;padding:10px 16px}
+main{height:calc(100dvh - 62px);display:grid;grid-template-columns:270px 1fr}
+aside{overflow:auto;background:white;border-right:1px solid #d4e2dd;padding:15px}
+h2{font:600 11px monospace;letter-spacing:1.4px;color:#55716b;margin:14px 0}
+.row{margin:3px 0;padding:3px;border-radius:6px}
+.row button{background:transparent;border:none;text-align:left;padding:4px;overflow-wrap:anywhere}
+.row button:first-of-type{flex:1}.row:hover{background:#edf5f2}.row.on{background:#b9efd8}
+input{accent-color:#127b60}details{margin:12px 0}summary{cursor:pointer;overflow-wrap:anywhere;font-weight:600}
+article{display:flex;flex-direction:column;min-width:0;min-height:0}
+nav,footer{padding:10px 14px;background:#fff;flex-wrap:wrap;font-size:13px}
+section{position:relative;flex:1;min-height:0;overflow:hidden;background:radial-gradient(ellipse,#fafcfb,#e2eae7)}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hint{position:absolute;top:47%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;width:90%}
+h1{font-size:28px;letter-spacing:-1px;margin:10px}
+p,footer{color:#54706a;line-height:1.55}#result{background:#eef6f2;border-radius:8px;padding:12px;overflow-wrap:anywhere;line-height:1.65}
+#status{flex:1}#dims{font:12px monospace}body.drag section{outline:4px dashed #208568;outline-offset:-8px}
+@media(max-width:740px){main{grid-template-columns:1fr;grid-template-rows:185px 1fr}header{font-size:12px;gap:8px}aside{padding:7px}nav{gap:3px;padding:5px}nav button{padding:4px}}
 </style>
-<header><b>◇ CAD Desk</b><small>LOCAL SESSION</small><button id="open">＋ Open files</button></header>
-<input type="file" id="pick" hidden multiple accept=".html,.htm,.py,.step,.stp,.txt,.json,.js,.md">
-<main>
-<aside><h2>SESSION FILES</h2><div id="files"></div></aside>
-<article>
-<nav><strong id="title">Workspace</strong><button id="source" hidden>Source</button><button id="full" hidden>Expand</button><button id="close" hidden>Close</button></nav>
-<section id="stage"><div id="intro">
-<svg width="86" height="86" viewBox="0 0 80 80" fill="#dcf3e8" stroke="#187460" stroke-width="1.6"><path d="M40 4 73 22 40 41 7 22Z"/><path d="M7 22 40 41V77L7 58Z" fill="#bce6d7"/><path d="M73 22 40 41V77L73 58Z" fill="#90d1bb"/><path d="M7 40 40 59 73 40 M24 13 57 31V67" fill="none"/></svg>
-<h1>Drop a model viewer here</h1>
-<p>Open a self-contained HTML viewer and its Python script together. Switch files in the sidebar to inspect the model or read the code.</p>
-<p>Have a STEP file? Drop it here for conversion instructions.</p>
-</div></section>
-<footer id="status" role="status">Local files only · Open trusted HTML. Python is displayed as text.</footer>
+<header><b>◇ CAD Desk</b><a href="files.html">HTML &amp; scripts ↗</a><button id="open">＋ Add STEP</button></header>
+<input id="pick" type="file" multiple accept=".step,.stp" hidden>
+<main><aside>
+<h2>INSPECTION</h2><div id="result">Select two different parts for their approximate surface gap.</div>
+<p><button id="isolate" disabled>Isolate</button> <button id="all">Show all</button> <button id="clear">Reset</button></p>
+<h2>ASSEMBLY</h2><div id="tree"></div>
+<p>Tick to show or hide. Click a name or solid to select. The last two selections are compared.</p>
+</aside><article>
+<nav><button id="fit">Fit</button><button id="iso">Iso</button><button id="front">Front</button><button id="back">Rear</button><button id="inside" disabled>Inside</button>
+<select id="axis" aria-label="Section plane"><option value="">Section off</option><option>X</option><option>Y</option><option>Z</option></select>
+<input type="range" min="0" max="1000" value="500" id="cut" aria-label="Section position" disabled>
+<button id="flip">Flip</button><button id="png">PNG</button></nav>
+<section id="stage"><div id="hint"><svg width="80" height="90" viewBox="0 0 80 90" stroke="#15735f" stroke-width="1.5"><path fill="#dcf4ea" d="M4 25 40 5 76 25 40 45Z"/><path fill="#a8dfcc" d="M4 25 40 45V85L4 65Z"/><path fill="#72cbaa" d="M76 25 40 45V85L76 65Z"/></svg><h1>Drop STEP files here</h1><p>One assembly or several aligned models · .step / .stp</p></div></section>
+<footer><span id="status">Loading 3D engine…</span><span id="dims"></span></footer>
 </article></main>
-<script>
-const el=id=>document.getElementById(id), stage=el('stage'),intro=el('intro'),pick=el('pick')
-let items=[],active,raw=false,version=0
-el('open').onclick=()=>pick.click()
-pick.onchange=()=>{add(pick.files);pick.value=''}
+<script>setTimeout(()=>{let s=document.getElementById('status');if(s.textContent.startsWith('Loading 3D'))s.textContent='Check connection and WebGL, or use the offline build.'},15000)</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js"}}</script>
+<script src="https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/occt-import-js.js"></script>
+<script type="module">
+import * as T from 'three'
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+import {MeshBVH} from 'three-mesh-bvh'
+const $=id=>document.getElementById(id), V=T.Vector3, stage=$('stage')
+const scene=new T.Scene(),cam=new T.OrthographicCamera(),renderer=new T.WebGLRenderer({antialias:true,alpha:true})
+const canvas=renderer.domElement
+stage.append(canvas)
+renderer.setPixelRatio(Math.min(devicePixelRatio,2))
+const controls=new OrbitControls(cam,canvas)
+const parts=[],picked=[]
+let height=200,sign=1,marker,engine,queue=Promise.resolve()
+const message=s=>$('status').textContent=s
+const draw=()=>renderer.render(scene,cam)
+controls.addEventListener('change',draw)
+function resize(){
+ const w=stage.clientWidth||1,h=stage.clientHeight||1
+ renderer.setSize(w,h,false)
+ cam.top=height/2;cam.bottom=-cam.top;cam.right=cam.top*w/h;cam.left=-cam.right
+ cam.updateProjectionMatrix();draw()
+}
+new ResizeObserver(resize).observe(stage)
+scene.add(new T.HemisphereLight(0xffffff,0xcfdede,1.8))
+const light=new T.DirectionalLight(0xffffff,2)
+light.position.set(-3,-5,4);cam.add(light);scene.add(cam)
+function bounds(list){
+ const box=new T.Box3()
+ for(const p of list)box.union(p.mesh.geometry.boundingBox)
+ return box
+}
+function fit(dir=cam.position.clone().sub(controls.target)){
+ const list=parts.filter(p=>p.mesh.visible)
+ if(!list.length)return
+ const box=bounds(list),size=box.getSize(new V()),d=size.length()||1
+ controls.target.copy(box.getCenter(new V()))
+ cam.position.copy(controls.target).addScaledVector(dir.normalize(),d*3)
+ cam.up.set(0,-1,0);cam.lookAt(controls.target);cam.zoom=1;cam.near=.001;cam.far=10*d
+ const side=new V(1,0,0).applyQuaternion(cam.quaternion),up=new V(0,1,0).applyQuaternion(cam.quaternion)
+ const extent=v=>size.dot(new V(...v.toArray().map(Math.abs)))
+ height=1.17*Math.max(extent(up),extent(side)*stage.clientHeight/(stage.clientWidth||1),.01)
+ $('dims').textContent='XYZ  '+size.toArray().map(x=>x.toFixed(2)).join(' × ')+' mm'
+ controls.update();resize()
+}
+$('fit').onclick=()=>fit()
+$('iso').onclick=()=>fit(new V(-1,-.52,-.65))
+$('front').onclick=()=>fit(new V(-1,0,0))
+$('back').onclick=()=>fit(new V(1,0,0))
+function section(){
+ const axis=$('axis').value.toLowerCase()
+ $('cut').disabled=!axis
+ renderer.clippingPlanes=[]
+ if(axis&&parts.length){
+  const b=bounds(parts),v=new V();v[axis]=sign
+  const x=T.MathUtils.lerp(b.min[axis],b.max[axis],Number($('cut').value)/1000)
+  renderer.clippingPlanes=[new T.Plane(v,-x*sign)]
+  message('Section '+axis.toUpperCase()+' = '+x.toFixed(2)+' mm · Gap uses full geometry')
+ }else message('Drag to orbit · Right-drag to pan · Scroll to zoom')
+ draw()
+}
+$('axis').onchange=$('cut').oninput=section
+$('flip').onclick=()=>{sign*=-1;section()}
+function dispose(m){scene.remove(m);m.geometry.dispose();m.material.dispose()}
+$('inside').onclick=()=>{
+ for(const p of parts)p.mesh.visible=!p.rear
+ picked.length=0;inspect();fit(new V(1,-.42,.38))
+}
+function inspect(){
+ $('inside').disabled=!parts.some(p=>p.rear)
+ if(marker){dispose(marker);marker=null}
+ for(const p of parts){
+  const n=picked.indexOf(p)
+  p.mesh.material.emissive.setHex([0x007456,0xa94005][n]||0)
+  p.row.classList.toggle('on',n>=0)
+  p.check.checked=p.mesh.visible
+ }
+ for(const d of document.querySelectorAll('details'))d.sync?.()
+ $('isolate').disabled=!picked.length
+ const [a,b]=picked
+ let result='Select two different parts for their approximate surface gap.'
+ if(a)result=a.name+' · '+a.mesh.geometry.boundingBox.getSize(new V()).toArray().map(x=>x.toFixed(2)).join(' × ')+' mm'
+ if(b){
+  const [g,h]=picked.map(p=>p.mesh.geometry)
+  for(const geo of [g,h])geo.boundsTree??=new MeshBVH(geo)
+  const u={},v={}
+  g.boundsTree.closestPointToGeometry(h,new T.Matrix4(),u,v)
+  const dist=u.point.distanceTo(v.point)
+  result=a.name+' ↔ '+b.name+' · '+(dist<.001?'Touch or intersection':'≈ '+dist.toFixed(3)+' mm')+' (mesh surfaces)'
+  marker=new T.Line(new T.BufferGeometry().setFromPoints([u.point,v.point]),new T.LineBasicMaterial({color:0xee4810,depthTest:false}))
+  marker.renderOrder=100;scene.add(marker)
+ }
+ $('result').textContent=result;draw()
+}
+function select(p){
+ if(picked.includes(p))picked.splice(picked.indexOf(p),1)
+ else{p.mesh.visible=true;picked.push(p);if(picked.length>2)picked.shift()}
+ inspect()
+}
+function visibility(list,value){
+ for(const p of list)p.mesh.visible=value
+ picked.splice(0,picked.length,...picked.filter(p=>p.mesh.visible))
+ inspect();fit()
+}
+$('clear').onclick=()=>{picked.length=0;inspect()}
+$('all').onclick=()=>visibility(parts,true)
+$('isolate').onclick=()=>{for(const p of parts)p.mesh.visible=picked.includes(p);inspect();fit()}
+let down
+canvas.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY])
+canvas.addEventListener('pointerup',e=>{
+ if(!down||e.button||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return
+ const box=canvas.getBoundingClientRect(),ray=new T.Raycaster()
+ ray.setFromCamera({x:2*(e.clientX-box.left)/box.width-1,y:1-2*(e.clientY-box.top)/box.height},cam)
+ const hit=ray.intersectObjects(parts.filter(p=>p.mesh.visible).map(p=>p.mesh)).find(h=>renderer.clippingPlanes.every(c=>c.distanceToPoint(h.point)>=0))
+ if(hit){const p=parts.find(p=>p.mesh===hit.object);select(p);p.row.parentElement.open=true;p.row.scrollIntoView({block:'nearest'})}
+})
+function node(tag,label,parent){
+ const n=document.createElement(tag);n.textContent=label;parent.append(n);return n
+}
+function install(file,data){
+ const list=[],root=document.createElement('details');root.open=true
+ node('summary',file.name,root)
+ const buttons=node('div','',root);buttons.className='row'
+ node('button','Show',buttons).onclick=()=>visibility(list,true)
+ node('button','Hide',buttons).onclick=()=>visibility(list,false)
+ node('button','Remove',buttons).onclick=()=>{
+  picked.length=0
+  for(const p of list){dispose(p.mesh);parts.splice(parts.indexOf(p),1)}
+  root.remove();$('hint').hidden=!!parts.length;$('dims').textContent=''
+  inspect();section();fit()
+ }
+ function walk(group,parent){
+  const subset=[]
+  let container=parent
+  if(group.name){
+   container=node('details','',parent)
+   container.open=parent===root
+   const summary=node('summary','',container)
+   const check=node('input','',summary);check.type='checkbox';check.checked=true
+   check.onchange=()=>visibility(subset,check.checked)
+   summary.append(' '+group.name)
+   container.sync=()=>{const n=subset.filter(p=>p.mesh.visible).length;check.checked=n>0;check.indeterminate=n>0&&n<subset.length}
+  }
+  for(const i of group.meshes){
+   const obj=data.meshes[i],g=new T.BufferGeometry()
+   g.setAttribute('position',new T.Float32BufferAttribute(obj.attributes.position.array,3))
+   g.setIndex(Array.from(obj.index.array))
+   if(obj.attributes.normal)g.setAttribute('normal',new T.Float32BufferAttribute(obj.attributes.normal.array,3))
+   else g.computeVertexNormals()
+   g.computeBoundingBox()
+   const mesh=new T.Mesh(g,new T.MeshStandardMaterial({color:new T.Color(...(obj.color||[.48,.57,.56])),side:T.DoubleSide,roughness:.68}))
+   const row=node('div','',container);row.className='row'
+   const check=node('input','',row);check.type='checkbox'
+   const name=(obj.name||group.name||'Solid')+' #'+(i+1)
+   const p={name,mesh,row,check,rear:/^rear( cover| housing)?$/i.test(group.name)||/^rear$/i.test(obj.name)}
+   check.onchange=()=>visibility([p],check.checked)
+   node('button',name,row).onclick=()=>select(p)
+   list.push(p);subset.push(p)
+  }
+  for(const child of group.children)subset.push(...walk(child,container))
+  return subset
+ }
+ walk(data.root,root)
+ if(!list.length)throw Error('No solids found')
+ for(const p of list){parts.push(p);scene.add(p.mesh)}
+ $('tree').append(root);$('hint').hidden=true
+ inspect();section()
+ if(parts.length===list.length)$('iso').click();else fit()
+ message(file.name+' · '+list.length+' meshes added · '+parts.length+' total · Drag to orbit, right-drag to pan')
+}
+async function load(file){
+ if(!/\.ste?p$/i.test(file.name)){message('Choose .step or .stp. Use HTML & scripts for other files.');return}
+ message('Reading '+file.name+'…')
+ try{
+  const bytes=new Uint8Array(await file.arrayBuffer())
+  const occt=await engine
+  if(!occt)throw Error('Engine unavailable. Check your connection or use the offline build.')
+  await new Promise(done=>setTimeout(done,40))
+  const data=occt.ReadStepFile(bytes,{linearUnit:'millimeter',linearDeflectionType:'absolute_value',linearDeflection:.035,angularDeflection:.18})
+  if(!data.success)throw Error('Cannot parse STEP data')
+  install(file,data)
+ }catch(e){message(file.name+' · '+e.message)}
+}
+function add(files){for(const file of files)queue=queue.then(()=>load(file))}
+$('open').onclick=()=>$('pick').click()
+$('pick').onchange=e=>{add(e.target.files);e.target.value=''}
 document.ondragover=e=>{e.preventDefault();document.body.classList.add('drag')}
 document.ondragleave=e=>{if(!e.relatedTarget)document.body.classList.remove('drag')}
 document.ondrop=e=>{e.preventDefault();document.body.classList.remove('drag');add(e.dataTransfer.files)}
-function add(files){
- const accepted=Array.from(files).filter(f=>/\.(html?|py|step|stp|js|md|txt|json)$/i.test(f.name))
- if(!accepted.length){el('status').textContent='Choose HTML, Python, STEP or text files.';return}
- items.push(...accepted);show(accepted[0])
-}
-el('close').onclick=()=>{items=items.filter(f=>f!==active);show(items.at(-1))}
-el('source').onclick=()=>show(active,!raw)
-el('full').onclick=()=>stage.requestFullscreen().catch(()=>el('status').textContent='Fullscreen unavailable')
-async function show(f,asText=false){
- const id=++version;active=f;raw=asText
- el('files').replaceChildren(...items.map(file=>{
-   const b=document.createElement('button');b.textContent=file.name;b.setAttribute('aria-current',String(file===f));b.onclick=()=>show(file);return b
- }))
- const html=f&&/\.html?$/i.test(f.name)
- el('title').textContent=f?.name||'Workspace'
- el('full').hidden=el('close').hidden=!f;el('source').hidden=!html
- el('source').textContent=raw?'Preview':'Source'
- stage.replaceChildren()
- if(!f){stage.append(intro);el('status').textContent='Session cleared';return}
- el('status').textContent=(f.size/1024).toFixed(1)+' KB · '+(html&&!raw?'Sandboxed preview · Drag to rotate a 3D view':'Read only')
- const pre=document.createElement('pre')
- if(/\.ste?p$/i.test(f.name)){
-  pre.style.whiteSpace='pre-wrap'
-  pre.textContent='STEP → HTML\n\nIn Terminal, from the project folder with Python dependencies installed, type\n\n.venv/bin/python render.py \n\nDrag the STEP file from Finder into Terminal to append its path, then press Return.\nOpen the resulting '+f.name.replace(/\.ste?p$/i,'-Viewer.html')+' here.\n\nSee README.md for setup.'
-  stage.append(pre);return
- }
- let text
- try{text=await f.text()}catch{if(id===version)el('status').textContent='Cannot read this file. Reopen it.';return}
- if(id!==version)return
- if(html&&!raw){
-   const frame=document.createElement('iframe')
-   frame.title=f.name;frame.sandbox='allow-scripts allow-downloads'
-   frame.srcdoc='<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; script-src &#39;unsafe-inline&#39; &#39;unsafe-eval&#39; blob:; style-src &#39;unsafe-inline&#39;; img-src data: blob:; worker-src blob:; font-src data:">'+text
-   stage.append(frame)
- }else{pre.textContent=text;stage.append(pre)}
-}
-</script>
-</html>
+$('png').onclick=()=>{draw();const a=document.createElement('a');a.download='CAD-Desk.png';a.href=canvas.toDataURL();a.click()}
+engine=Promise.resolve().then(()=>window.occtimportjs({locateFile:n=>'https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/'+n})).then(o=>{message('Ready · STEP data stays in this browser');return o}).catch(()=>{message('Engine unavailable. Use the offline build.');return null})
+resize()
+</script></html>
