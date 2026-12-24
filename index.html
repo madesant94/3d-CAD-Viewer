@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CAD Desk · Local viewer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px system-ui;color:#193733;background:#f5f7f5}
+header,nav,footer{display:flex;align-items:center;gap:14px;padding:12px 20px}
+header{background:#123932;color:white}header b{font-size:18px;letter-spacing:-.5px}
+small{color:#a7daca;font:12px monospace}button{cursor:pointer;font:inherit;border:1px solid #cfdbd6;background:white;color:#16594c;border-radius:7px;padding:8px 13px}
+button:hover,button[aria-current=true]{background:#d4eee4}header button{margin-left:auto;background:#adf2d6;border:none;font-weight:600}
+main{display:grid;grid-template-columns:235px 1fr;height:calc(100dvh - 60px)}
+aside{padding:20px 12px;background:white;border-right:1px solid #dae3dd;overflow:auto}
+h2{font:600 11px monospace;letter-spacing:1.5px;color:#537268;margin:8px 8px 18px}
+aside button{width:100%;text-align:left;overflow-wrap:anywhere;margin-bottom:5px;border-color:transparent}
+article{min-width:0;min-height:0;display:flex;flex-direction:column}
+nav,footer{font-size:13px;background:white;border-bottom:1px solid #dae3dd}
+nav strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-right:auto}
+section{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:auto}
+iframe,pre{position:absolute;inset:0;width:100%;height:100%;border:none;margin:0}
+pre{overflow:auto;padding:24px;background:#122c29;color:#dcf7ed;font:14px/1.65 monospace;tab-size:4}
+#intro{padding:32px;text-align:center;max-width:510px}
+h1{font-size:29px;letter-spacing:-1px}p,footer{line-height:1.6;color:#537268}
+footer{border-top:1px solid #dae3dd}body.drag section{outline:4px dashed #27a381;outline-offset:-9px}
+@media(max-width:740px){main{grid-template-columns:1fr;grid-template-rows:auto 1fr}aside{max-height:120px;padding:5px}h2,small{display:none}aside button{width:auto}nav{flex-wrap:wrap}}
+</style>
+<header><b>◇ CAD Desk</b><small>LOCAL SESSION</small><button id="open">＋ Open files</button></header>
+<input type="file" id="pick" hidden multiple accept=".html,.htm,.py,.step,.stp,.txt,.json,.js,.md">
+<main>
+<aside><h2>SESSION FILES</h2><div id="files"></div></aside>
+<article>
+<nav><strong id="title">Workspace</strong><button id="source" hidden>Source</button><button id="full" hidden>Expand</button><button id="close" hidden>Close</button></nav>
+<section id="stage"><div id="intro">
+<svg width="86" height="86" viewBox="0 0 80 80" fill="#dcf3e8" stroke="#187460" stroke-width="1.6"><path d="M40 4 73 22 40 41 7 22Z"/><path d="M7 22 40 41V77L7 58Z" fill="#bce6d7"/><path d="M73 22 40 41V77L73 58Z" fill="#90d1bb"/><path d="M7 40 40 59 73 40 M24 13 57 31V67" fill="none"/></svg>
+<h1>Drop a model viewer here</h1>
+<p>Open a self-contained HTML viewer and its Python script together. Switch files in the sidebar to inspect the model or read the code.</p>
+<p>Have a STEP file? Drop it here for conversion instructions.</p>
+</div></section>
+<footer id="status" role="status">Local files only · Open trusted HTML. Python is displayed as text.</footer>
+</article></main>
+<script>
+const el=id=>document.getElementById(id), stage=el('stage'),intro=el('intro'),pick=el('pick')
+let items=[],active,raw=false,version=0
+el('open').onclick=()=>pick.click()
+pick.onchange=()=>{add(pick.files);pick.value=''}
+document.ondragover=e=>{e.preventDefault();document.body.classList.add('drag')}
+document.ondragleave=e=>{if(!e.relatedTarget)document.body.classList.remove('drag')}
+document.ondrop=e=>{e.preventDefault();document.body.classList.remove('drag');add(e.dataTransfer.files)}
+function add(files){
+ const accepted=Array.from(files).filter(f=>/\.(html?|py|step|stp|js|md|txt|json)$/i.test(f.name))
+ if(!accepted.length){el('status').textContent='Choose HTML, Python, STEP or text files.';return}
+ items.push(...accepted);show(accepted[0])
+}
+el('close').onclick=()=>{items=items.filter(f=>f!==active);show(items.at(-1))}
+el('source').onclick=()=>show(active,!raw)
+el('full').onclick=()=>stage.requestFullscreen().catch(()=>el('status').textContent='Fullscreen unavailable')
+async function show(f,asText=false){
+ const id=++version;active=f;raw=asText
+ el('files').replaceChildren(...items.map(file=>{
+   const b=document.createElement('button');b.textContent=file.name;b.setAttribute('aria-current',String(file===f));b.onclick=()=>show(file);return b
+ }))
+ const html=f&&/\.html?$/i.test(f.name)
+ el('title').textContent=f?.name||'Workspace'
+ el('full').hidden=el('close').hidden=!f;el('source').hidden=!html
+ el('source').textContent=raw?'Preview':'Source'
+ stage.replaceChildren()
+ if(!f){stage.append(intro);el('status').textContent='Session cleared';return}
+ el('status').textContent=(f.size/1024).toFixed(1)+' KB · '+(html&&!raw?'Sandboxed preview · Drag to rotate a 3D view':'Read only')
+ const pre=document.createElement('pre')
+ if(/\.ste?p$/i.test(f.name)){
+  pre.style.whiteSpace='pre-wrap'
+  pre.textContent='STEP → HTML\n\nIn Terminal, from the project folder with Python dependencies installed, type\n\n.venv/bin/python render.py \n\nDrag the STEP file from Finder into Terminal to append its path, then press Return.\nOpen the resulting '+f.name.replace(/\.ste?p$/i,'-Viewer.html')+' here.\n\nSee README.md for setup.'
+  stage.append(pre);return
+ }
+ let text
+ try{text=await f.text()}catch{if(id===version)el('status').textContent='Cannot read this file. Reopen it.';return}
+ if(id!==version)return
+ if(html&&!raw){
+   const frame=document.createElement('iframe')
+   frame.title=f.name;frame.sandbox='allow-scripts allow-downloads'
+   frame.srcdoc='<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; script-src &#39;unsafe-inline&#39; &#39;unsafe-eval&#39; blob:; style-src &#39;unsafe-inline&#39;; img-src data: blob:; worker-src blob:; font-src data:">'+text
+   stage.append(frame)
+ }else{pre.textContent=text;stage.append(pre)}
+}
+</script>
+</html>
