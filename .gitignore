@@ -5,3 +5,5 @@ __pycache__/
 *.[sS][tT][pP]
 *-Viewer.html
 local/
+node_modules/
+offline/
