@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.DS_Store
+*.[sS][tT][eE][pP]
+*.[sS][tT][pP]
+*-Viewer.html
+local/
