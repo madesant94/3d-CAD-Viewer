@@ -1,32 +1,42 @@
-# CAD Desk
+# CAD Desk · STEP inspection
 
-A local inspection desk for self-contained interactive HTML models and their source files. No server or sign-in.
+Open **index.html** in Chrome or Edge with WebGL enabled. No account, local server or manual conversion is needed. The repository version downloads pinned JavaScript and WebAssembly dependencies from jsDelivr. The app reads CAD files in the browser and has no upload backend. For disconnected or sensitive work use the offline build.
 
-## Open on a Mac
+## Inspect a model
 
-1. Download the repository ZIP and unzip it. Open index.html in Chrome.
-2. Click **Open files** and select your exported HTML and Python script together. You can also drop them on the sidebar.
-3. Switch between files in the sidebar. **Source** shows the HTML, **Preview** reloads it and **Expand** fills the screen. Press Esc to return.
+1. Drop one or more .step or .stp files onto the page, or click **Add STEP**. Files retain their original coordinates. They must already be aligned for overlays.
+2. Drag to orbit, right-drag to pan, scroll to zoom. **Fit** frames visible solids. The front view looks along +X with -Y up, tailored to ZOD. **Inside** hides parts named Rear, Rear cover or Rear housing, then looks into the assembly. **Show all** restores visibility.
+3. Expand a module and toggle a checkbox to hide it. Click a solid or its name to select it. **Isolate** keeps only the selected solids visible. **Reset** clears selection.
+4. Pick two solids for their closest mesh surface distance in mm. Results are approximate. A zero gap can mean contact or intersection. A fully enclosed solid can have a positive surface gap even though volumes overlap. Use a solid CAD kernel for tolerance decisions.
+5. Pick X, Y or Z to clip the scene. Slide the plane and use **Flip** to see the other side. Cuts are uncapped. Measurements still use the entire mesh. **PNG** saves the viewport.
 
-For Plotly exports from render.py, drag to rotate, scroll to zoom and click legend entries to hide modules. Use the camera icon to export a PNG. Inside, Front, Closed and Electronics are presets tuned for the ZOD assembly. Other STEP assemblies may have different axes or part names.
+Large imports can temporarily block the tab. Remove an overlay with its own Remove button. Reloading clears the session. This viewer does not edit STEP files, solve mates or retain a design tree. File grouping and colours depend on the exporter.
 
-Only open trusted HTML. The preview allows embedded JavaScript and downloads in a sandbox and restricts external resources. Files with external assets may fail to load. Python and JS source files are read-only and never executed by the desk. Refreshing clears the file list. Switching files resets the view.
+## Offline build
 
-## Optional STEP conversion
+With Node.js and npm installed, run these commands in the project folder.
 
-Use Python 3.12. In Terminal, change into the unzipped folder and run once.
+```sh
+npm install
+npm run build
+```
+
+Open offline/index.html. The whole offline folder can be copied to another machine. The build embeds Three.js, three-mesh-bvh and the unmodified occt-import-js runtime and WASM binary. See the included notices and [occt-import-js source](https://github.com/kovacsv/occt-import-js). To replace the runtime install a compatible package version and rebuild.
+
+## HTML and scripts
+
+**HTML & scripts** opens the previous desk. Use trusted, self-contained HTML. Preview JavaScript runs in a sandbox with downloads enabled. Python source is read-only. To run a trusted CadQuery generator use a separate terminal and export its geometry to STEP, then drop the resulting file into the viewer. Browser uploads never launch Python.
+
+The optional render.py creates a standalone Plotly HTML export. With Python 3.12 installed run
 
 ```sh
 python3.12 -m venv .venv
 .venv/bin/python -m pip install cadquery==2.7.0 plotly==7.3.0
-```
-
-Run this for each conversion, substituting your file path. You can drag the file from Finder into Terminal after typing the command and a space.
-
-```sh
 .venv/bin/python render.py "/path/to/model.step"
 ```
 
-Open model-Viewer.html beside the STEP file. Repeating the command replaces that generated file. Append additional aligned STEP paths to display them together. The first file determines the output name. The browser alone cannot convert STEP. This is a visual mesh preview. Use the CAD solids for measurements and interference tests.
+This replaces model-Viewer.html alongside the input. Append additional aligned STEP paths for overlays. Private geometry belongs outside the public repository.
 
-Keep private input files and generated exports outside the repo or in the ignored local/ folder.
+## Smoke check
+
+Load ZOD-M1 and its keepouts together. Expect 232 meshes, XYZ 95 × 190 × 140 mm. Click Inside, select Front and Camera_PCB and check for approximately 0.54 mm. Try Isolate, Y section, Flip, Show all and remove the keepout file. Expect 226 meshes remaining.
